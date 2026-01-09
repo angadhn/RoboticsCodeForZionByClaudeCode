@@ -1,0 +1,38 @@
+# ROS2 Humble with Universal Robots driver
+FROM ros:humble-ros-base
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y \
+    python3-pip \
+    python3-colcon-common-extensions \
+    ros-humble-moveit \
+    ros-humble-ur \
+    ros-humble-ur-robot-driver \
+    ros-humble-ur-moveit-config \
+    ros-humble-controller-manager \
+    ros-humble-joint-state-broadcaster \
+    ros-humble-joint-trajectory-controller \
+    ros-humble-ros2-control \
+    ros-humble-ros2-controllers \
+    ros-humble-rviz2 \
+    netcat-openbsd \
+    vim \
+    && rm -rf /var/lib/apt/lists/*
+
+# Create workspace
+WORKDIR /workspace
+
+# Copy package source (will be mounted as volume, this is fallback)
+COPY . /workspace/src/ur_circle_motion/
+
+# Setup entrypoint
+RUN echo '#!/bin/bash\n\
+set -e\n\
+source /opt/ros/humble/setup.bash\n\
+if [ -f /workspace/install/setup.bash ]; then\n\
+    source /workspace/install/setup.bash\n\
+fi\n\
+exec "$@"' > /ros_entrypoint.sh && chmod +x /ros_entrypoint.sh
+
+ENTRYPOINT ["/ros_entrypoint.sh"]
+CMD ["bash"]
